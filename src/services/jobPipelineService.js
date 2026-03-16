@@ -1,8 +1,8 @@
-const { isRelevantJob, getSkillMatches } = require("./jobMatcher");
-const { scoreJob } = require("./jobScoringService");
+const { isRelevantJob, getSkillMatches, parseExperienceYears } = require("./jobMatcher");
+const { scoreJob, getMatchIndicator } = require("./jobScoringService");
 const { saveJobs } = require("./jobRepository");
 const { recommendResume } = require("./resumeMatcher");
-const { sendBulkTelegramAlerts } = require("../notifications/telegramNotifier");
+const { sendBulkTelegramAlerts } = require("../notifications/telegramNotifierV2");
 const { linkedinScraper } = require("../scrapers/linkedinScraper");
 const { naukriScraper } = require("../scrapers/naukriScraper");
 const { indeedScraper } = require("../scrapers/indeedScraper");
@@ -18,12 +18,18 @@ const SCRAPERS = [
 ];
 
 function enrichJob(job) {
-  const skillMatches = getSkillMatches(job.title);
+  const relevantText = [job.title, job.metadata && job.metadata.descriptionSnippet]
+    .filter(Boolean)
+    .join(" ");
+  const score = scoreJob(job);
 
   return {
     ...job,
-    skillMatches,
-    score: scoreJob(job),
+    experienceYears: job.experienceYears ?? parseExperienceYears(job.experience),
+    skillMatches: getSkillMatches(relevantText),
+    salary: job.salary || "Not disclosed",
+    score,
+    matchIndicator: getMatchIndicator(score),
     recommendedResume: recommendResume(job)
   };
 }
@@ -50,14 +56,19 @@ async function runJobDiscovery() {
 
   const newJobs = await saveJobs(relevantJobs);
 
-  if (newJobs.length > 0) {
-    await sendBulkTelegramAlerts(newJobs);
+  const jobsForAlerts = newJobs
+    .filter((job) => job.score >= 40)
+    .slice(0, 5);
+
+  if (jobsForAlerts.length > 0) {
+    await sendBulkTelegramAlerts(jobsForAlerts);
   }
 
   return {
     totalScraped: successfulResults.length,
     relevantJobs: relevantJobs.length,
-    newJobs: newJobs.length
+    newJobs: newJobs.length,
+    alertsSent: jobsForAlerts.length
   };
 }
 

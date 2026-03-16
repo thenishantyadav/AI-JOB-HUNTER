@@ -16,7 +16,14 @@ async function saveJobs(jobs) {
           $set: {
             lastSeenAt: new Date(),
             postedTime: job.postedTime,
-            metadata: job.metadata || existingJob.metadata
+            location: job.location,
+            experience: job.experience,
+            experienceYears: job.experienceYears,
+            salary: job.salary,
+            score: job.score,
+            matchIndicator: job.matchIndicator,
+            metadata: job.metadata || existingJob.metadata,
+            recommendedResume: job.recommendedResume || existingJob.recommendedResume
           }
         }
       );
@@ -36,21 +43,58 @@ async function saveJobs(jobs) {
 }
 
 async function getDashboardStats() {
+  return getDashboardStatsWithFilters({});
+}
+
+function buildDashboardFilter(query = {}) {
+  const filter = {};
+  const minScore = Number(query.minScore);
+  const maxExperience = Number(query.maxExperience);
+  const location = String(query.location || "").trim();
+
+  if (!Number.isNaN(minScore) && minScore > 0) {
+    filter.score = { $gte: minScore };
+  }
+
+  if (!Number.isNaN(maxExperience) && maxExperience >= 0) {
+    filter.$or = [
+      { experienceYears: null },
+      { experienceYears: { $lte: maxExperience } }
+    ];
+  }
+
+  if (location) {
+    filter.location = {
+      $regex: location,
+      $options: "i"
+    };
+  }
+
+  return filter;
+}
+
+async function getDashboardStatsWithFilters(query = {}) {
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
+  const filter = buildDashboardFilter(query);
 
   const [totalJobs, newJobsToday, appliedJobs, latestJobs] = await Promise.all([
     Job.countDocuments(),
     Job.countDocuments({ createdAt: { $gte: todayStart } }),
     Job.countDocuments({ applied: true }),
-    Job.find().sort({ createdAt: -1 }).limit(25).lean()
+    Job.find(filter).sort({ createdAt: -1 }).limit(50).lean()
   ]);
 
   return {
     totalJobs,
     newJobsToday,
     appliedJobs,
-    latestJobs
+    latestJobs,
+    filters: {
+      minScore: query.minScore || "",
+      maxExperience: query.maxExperience || "",
+      location: query.location || ""
+    }
   };
 }
 
@@ -85,6 +129,7 @@ async function markJobsEmailed(jobIds) {
 module.exports = {
   saveJobs,
   getDashboardStats,
+  getDashboardStatsWithFilters,
   markJobApplied,
   getPendingEmailDigestJobs,
   markJobsEmailed

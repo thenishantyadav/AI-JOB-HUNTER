@@ -1,0 +1,7 @@
+node_modules
+.git
+.gitignore
+.env
+.pm2
+npm-debug.log*
+playwright-report

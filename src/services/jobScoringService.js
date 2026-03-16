@@ -1,37 +1,50 @@
-const { SKILLS } = require("../config/jobSearchConfig");
+const SKILL_WEIGHTS = {
+  "node.js": 30,
+  backend: 20,
+  javascript: 20,
+  react: 10,
+  python: 15,
+  kafka: 15,
+  sql: 10,
+  elasticsearch: 10
+};
+
+function getMatchIndicator(score) {
+  if (score >= 70) {
+    return "High match";
+  }
+
+  if (score >= 40) {
+    return "Medium match";
+  }
+
+  return "Low match";
+}
 
 function scoreJob(job) {
-  const title = String(job.title || "").toLowerCase();
-  const company = String(job.company || "").toLowerCase();
-  const location = String(job.location || "").toLowerCase();
+  const haystack = [
+    String(job.title || ""),
+    String(job.metadata && job.metadata.descriptionSnippet ? job.metadata.descriptionSnippet : "")
+  ]
+    .join(" ")
+    .toLowerCase();
 
   let score = 0;
 
-  SKILLS.forEach((skill) => {
-    if (title.includes(skill.toLowerCase())) {
-      score += 20;
+  Object.entries(SKILL_WEIGHTS).forEach(([skill, value]) => {
+    if (haystack.includes(skill)) {
+      score += value;
     }
   });
 
-  if (title.includes("senior")) {
-    score += 5;
-  }
-
-  if (title.includes("staff") || title.includes("principal")) {
-    score += 8;
-  }
-
-  if (location.includes("remote")) {
+  if (String(job.location || "").toLowerCase().includes("remote")) {
     score += 10;
-  }
-
-  if (company.includes("stealth")) {
-    score -= 5;
   }
 
   return Math.min(score, 100);
 }
 
 module.exports = {
-  scoreJob
+  scoreJob,
+  getMatchIndicator
 };

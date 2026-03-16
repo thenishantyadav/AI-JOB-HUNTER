@@ -8,7 +8,7 @@ const env = {
   mongoUri: process.env.MONGO_URI || "mongodb://127.0.0.1:27017/job-hunter-bot",
   telegramToken: process.env.TELEGRAM_TOKEN || "",
   telegramChatId: process.env.TELEGRAM_CHAT_ID || "",
-  cronExpression: process.env.CRON_EXPRESSION || "*/10 * * * *",
+  cronExpression: process.env.CRON_EXPRESSION || "*/15 * * * *",
   emailDigestCron: process.env.EMAIL_DIGEST_CRON || "0 * * * *",
   headless: String(process.env.HEADLESS || "true").toLowerCase() !== "false",
   scrapeOnStart: String(process.env.SCRAPE_ON_START || "true").toLowerCase() !== "false",

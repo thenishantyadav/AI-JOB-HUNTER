@@ -1,25 +1,30 @@
 const SKILLS = [
   "Node.js",
   "Backend",
-  "Software Engineer",
-  "Java",
+  "JavaScript",
+  "React",
   "Python",
   "Kafka",
-  "Elasticsearch",
   "SQL",
-  "React"
+  "Elasticsearch"
 ];
 
 const SEARCH_TERMS = [
   "software engineer",
   "backend engineer",
   "node js developer",
-  "java developer",
-  "python developer",
-  "react developer"
+  "full stack developer"
+];
+
+const REQUIRED_KEYWORDS = [
+  "backend",
+  "node",
+  "software engineer",
+  "full stack"
 ];
 
 module.exports = {
   SKILLS,
-  SEARCH_TERMS
+  SEARCH_TERMS,
+  REQUIRED_KEYWORDS
 };

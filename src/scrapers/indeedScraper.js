@@ -1,4 +1,5 @@
 const { env } = require("../config/env");
+const { parseExperienceYears } = require("../services/jobMatcher");
 const {
   absoluteUrl,
   buildExternalId,
@@ -7,6 +8,26 @@ const {
   fetchHtmlWithBrowser,
   loadHtml
 } = require("./utils");
+
+function extractExperience(text) {
+  const cleaned = cleanText(text);
+
+  if (!cleaned) {
+    return "Not specified";
+  }
+
+  const rangeMatch = cleaned.match(/(\d+\s*(?:-|to)\s*\d+\s+years?)/i);
+  if (rangeMatch) {
+    return rangeMatch[1];
+  }
+
+  const plusMatch = cleaned.match(/(\d+\+?\s+years?)/i);
+  if (plusMatch) {
+    return plusMatch[1];
+  }
+
+  return "Not specified";
+}
 
 async function scrapeSearchTerm(searchTerm) {
   const url = `https://${env.searchCountry}.indeed.com/jobs?q=${encodeURIComponent(
@@ -24,6 +45,13 @@ async function scrapeSearchTerm(searchTerm) {
     const company = cleanText(card.find("[data-testid='company-name']").text());
     const location = cleanText(card.find("[data-testid='text-location']").text());
     const postedTime = cleanText(card.find("[data-testid='myJobsStateDate'], .date").text());
+    const salary = cleanText(
+      card.find("[data-testid='attribute_snippet_testid'], .salary-snippet, .estimated-salary").first().text()
+    ) || "Not disclosed";
+    const descriptionSnippet = cleanText(
+      card.find("[data-testid='job-snippet'], .job-snippet, .underShelfFooter span").text()
+    );
+    const experience = extractExperience(descriptionSnippet);
 
     if (!title || !company || !link) {
       return;
@@ -35,10 +63,14 @@ async function scrapeSearchTerm(searchTerm) {
       title,
       company,
       location,
+      experience,
+      experienceYears: parseExperienceYears(experience),
+      salary,
       link,
       postedTime,
       metadata: {
-        searchTerm
+        searchTerm,
+        descriptionSnippet
       }
     });
   });

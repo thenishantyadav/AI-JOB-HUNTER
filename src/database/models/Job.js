@@ -25,6 +25,18 @@ const jobSchema = new mongoose.Schema(
       type: String,
       default: "Unknown"
     },
+    experience: {
+      type: String,
+      default: "Not specified"
+    },
+    experienceYears: {
+      type: Number,
+      default: null
+    },
+    salary: {
+      type: String,
+      default: "Not disclosed"
+    },
     link: {
       type: String,
       required: true
@@ -40,6 +52,10 @@ const jobSchema = new mongoose.Schema(
     score: {
       type: Number,
       default: 0
+    },
+    matchIndicator: {
+      type: String,
+      default: "Low match"
     },
     firstSeenAt: {
       type: Date,

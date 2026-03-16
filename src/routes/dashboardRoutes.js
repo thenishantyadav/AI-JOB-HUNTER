@@ -1,6 +1,6 @@
 const express = require("express");
 
-const { getDashboardStats, markJobApplied } = require("../services/jobRepository");
+const { getDashboardStatsWithFilters, markJobApplied } = require("../services/jobRepository");
 const { executeJobRun } = require("../scheduler/jobScheduler");
 const { isScrapeRunning } = require("../services/scrapeRuntime");
 
@@ -22,7 +22,9 @@ function renderHtml(stats) {
           <td>${escapeHtml(job.title)}</td>
           <td>${escapeHtml(job.company)}</td>
           <td>${escapeHtml(job.location)}</td>
-          <td>${escapeHtml(job.score || 0)}</td>
+          <td>${escapeHtml(job.experience || "Not specified")}</td>
+          <td>${escapeHtml(job.salary || "Not disclosed")}</td>
+          <td>${escapeHtml(job.score || 0)}<br /><small>${escapeHtml(job.matchIndicator || "Low match")}</small></td>
           <td>${escapeHtml(job.recommendedResume ? job.recommendedResume.label : "Not assigned")}</td>
           <td><a href="${escapeHtml(job.link)}" target="_blank" rel="noreferrer">Open</a></td>
         </tr>
@@ -90,6 +92,29 @@ function renderHtml(stats) {
             margin-bottom: 24px;
             flex-wrap: wrap;
           }
+          .filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            background: var(--panel);
+          }
+          label {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            color: var(--muted);
+            font-size: 0.95rem;
+          }
+          input {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px 12px;
+            background: white;
+          }
           button {
             border: none;
             border-radius: 999px;
@@ -129,6 +154,23 @@ function renderHtml(stats) {
             </form>
             <div>${isScrapeRunning() ? "A scrape run is currently active." : "Scheduler is idle."}</div>
           </div>
+          <form class="filters" method="get" action="/">
+            <label>
+              Minimum score
+              <input type="number" name="minScore" min="0" max="100" value="${escapeHtml(stats.filters.minScore)}" />
+            </label>
+            <label>
+              Maximum experience
+              <input type="number" name="maxExperience" min="0" max="20" value="${escapeHtml(stats.filters.maxExperience)}" />
+            </label>
+            <label>
+              Location filter
+              <input type="text" name="location" value="${escapeHtml(stats.filters.location)}" placeholder="Bangalore, Remote, Pune" />
+            </label>
+            <div style="display:flex;align-items:end;gap:12px;">
+              <button type="submit">Apply Filters</button>
+            </div>
+          </form>
           <section class="cards">
             <div class="card">
               <div class="value">${stats.totalJobs}</div>
@@ -150,6 +192,8 @@ function renderHtml(stats) {
                 <th>Title</th>
                 <th>Company</th>
                 <th>Location</th>
+                <th>Experience</th>
+                <th>Salary</th>
                 <th>Score</th>
                 <th>Resume</th>
                 <th>Link</th>
@@ -168,7 +212,7 @@ function createDashboardRouter() {
 
   router.get("/", async (req, res, next) => {
     try {
-      const stats = await getDashboardStats();
+      const stats = await getDashboardStatsWithFilters(req.query);
       res.type("html").send(renderHtml(stats));
     } catch (error) {
       next(error);
@@ -177,7 +221,7 @@ function createDashboardRouter() {
 
   router.get("/api/stats", async (req, res, next) => {
     try {
-      const stats = await getDashboardStats();
+      const stats = await getDashboardStatsWithFilters(req.query);
       res.json(stats);
     } catch (error) {
       next(error);
