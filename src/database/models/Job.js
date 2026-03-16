@@ -1,0 +1,77 @@
+const mongoose = require("mongoose");
+
+const jobSchema = new mongoose.Schema(
+  {
+    source: {
+      type: String,
+      required: true,
+      index: true
+    },
+    externalId: {
+      type: String,
+      required: true
+    },
+    title: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    company: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    location: {
+      type: String,
+      default: "Unknown"
+    },
+    link: {
+      type: String,
+      required: true
+    },
+    postedTime: {
+      type: String,
+      default: "Unknown"
+    },
+    skillMatches: {
+      type: [String],
+      default: []
+    },
+    score: {
+      type: Number,
+      default: 0
+    },
+    firstSeenAt: {
+      type: Date,
+      default: Date.now
+    },
+    lastSeenAt: {
+      type: Date,
+      default: Date.now
+    },
+    applied: {
+      type: Boolean,
+      default: false
+    },
+    metadata: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {}
+    },
+    recommendedResume: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null
+    },
+    emailDigestSentAt: {
+      type: Date,
+      default: null
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+
+jobSchema.index({ source: 1, externalId: 1 }, { unique: true });
+jobSchema.index({ createdAt: -1 });
+
+module.exports = mongoose.model("Job", jobSchema);
