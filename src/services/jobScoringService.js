@@ -1,24 +1,24 @@
 const SKILL_WEIGHTS = {
   "node.js": 30,
   backend: 20,
-  javascript: 20,
+  javascript: 15,
   react: 10,
-  python: 15,
+  python: 10,
   kafka: 15,
   sql: 10,
   elasticsearch: 10
 };
 
 function getMatchIndicator(score) {
-  if (score >= 70) {
-    return "High match";
+  if (score >= 60) {
+    return "High Match";
   }
 
   if (score >= 40) {
-    return "Medium match";
+    return "Medium Match";
   }
 
-  return "Low match";
+  return "Low Match";
 }
 
 function scoreJob(job) {

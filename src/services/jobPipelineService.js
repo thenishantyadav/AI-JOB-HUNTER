@@ -1,6 +1,8 @@
-const { isRelevantJob, getSkillMatches, parseExperienceYears } = require("./jobMatcher");
+const { isRelevantJob, getSkillMatches } = require("./jobMatcher");
 const { scoreJob, getMatchIndicator } = require("./jobScoringService");
 const { saveJobs } = require("./jobRepository");
+const { buildJobHash, extractSkills, parsePostedAt } = require("./jobMarketUtils");
+const { extractSalary, parseExperience, parseExperienceYears } = require("./jobParsingServiceV2");
 const { recommendResume } = require("./resumeMatcher");
 const { sendBulkTelegramAlerts } = require("../notifications/telegramNotifierV2");
 const { linkedinScraper } = require("../scrapers/linkedinScraper");
@@ -18,30 +20,47 @@ const SCRAPERS = [
 ];
 
 function enrichJob(job) {
-  const relevantText = [job.title, job.metadata && job.metadata.descriptionSnippet]
+  const relevantText = [job.title, job.metadata && job.metadata.descriptionSnippet, job.experience, job.salary]
     .filter(Boolean)
     .join(" ");
   const score = scoreJob(job);
+  const experience = job.experience && job.experience !== "Not specified" ? job.experience : parseExperience(relevantText);
+  const experienceYears = job.experienceYears ?? parseExperienceYears(experience);
+  const salary = job.salary && job.salary !== "Not disclosed" ? job.salary : extractSalary(relevantText);
 
   return {
     ...job,
-    experienceYears: job.experienceYears ?? parseExperienceYears(job.experience),
+    jobHash: buildJobHash(job),
+    experience,
+    experienceYears,
+    postedAt: job.postedAt || parsePostedAt(job.postedTime),
+    skills: extractSkills(relevantText),
     skillMatches: getSkillMatches(relevantText),
-    salary: job.salary || "Not disclosed",
+    salary,
     score,
     matchIndicator: getMatchIndicator(score),
+    status: job.status || "Saved",
     recommendedResume: recommendResume(job)
   };
 }
 
 async function runJobDiscovery() {
   const successfulResults = [];
+  const errors = [];
+  let sourcesActive = 0;
 
   for (const scraper of SCRAPERS) {
     try {
       const scraperJobs = await scraper.scrape();
+      if (scraperJobs.length > 0) {
+        sourcesActive += 1;
+      }
       successfulResults.push(...scraperJobs);
     } catch (error) {
+      errors.push({
+        source: scraper.name,
+        message: error.message
+      });
       console.error(`Scraper failed: ${scraper.name}`, error);
     }
   }
@@ -50,7 +69,11 @@ async function runJobDiscovery() {
     .filter(isRelevantJob)
     .map(enrichJob)
     .filter((job, index, allJobs) => {
-      return allJobs.findIndex((candidate) => candidate.externalId === job.externalId) === index;
+      return (
+        allJobs.findIndex((candidate) => {
+          return candidate.externalId === job.externalId || candidate.jobHash === job.jobHash;
+        }) === index
+      );
     })
     .sort((left, right) => right.score - left.score);
 
@@ -68,7 +91,9 @@ async function runJobDiscovery() {
     totalScraped: successfulResults.length,
     relevantJobs: relevantJobs.length,
     newJobs: newJobs.length,
-    alertsSent: jobsForAlerts.length
+    alertsSent: jobsForAlerts.length,
+    sourcesActive,
+    errors
   };
 }
 

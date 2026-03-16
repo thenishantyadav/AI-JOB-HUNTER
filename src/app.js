@@ -2,7 +2,7 @@ const express = require("express");
 
 const { env } = require("./config/env");
 const { connectToDatabase } = require("./database/mongo");
-const { createDashboardRouter } = require("./routes/dashboardRoutes");
+const { createDashboardRouter } = require("./routes/dashboardRoutesV2");
 const { startJobScheduler } = require("./scheduler/jobScheduler");
 
 async function bootstrap() {

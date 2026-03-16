@@ -1,4 +1,5 @@
 const { SKILLS, REQUIRED_KEYWORDS } = require("../config/jobSearchConfig");
+const { parseExperienceYears } = require("./jobParsingServiceV2");
 
 function normalize(value) {
   return String(value || "").toLowerCase();
@@ -17,31 +18,6 @@ function containsRequiredKeyword(job) {
     .join(" ");
 
   return REQUIRED_KEYWORDS.some((keyword) => haystack.includes(normalize(keyword)));
-}
-
-function parseExperienceYears(experience) {
-  const normalized = normalize(experience);
-
-  if (!normalized) {
-    return null;
-  }
-
-  const rangeMatch = normalized.match(/(\d+)\s*(?:-|to)\s*(\d+)/);
-  if (rangeMatch) {
-    return Number(rangeMatch[2]);
-  }
-
-  const plusMatch = normalized.match(/(\d+)\s*\+/);
-  if (plusMatch) {
-    return Number(plusMatch[1]);
-  }
-
-  const yearMatch = normalized.match(/(\d+)/);
-  if (yearMatch) {
-    return Number(yearMatch[1]);
-  }
-
-  return null;
 }
 
 function isRelevantJob(job) {

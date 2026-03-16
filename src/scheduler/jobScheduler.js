@@ -3,7 +3,7 @@ const cron = require("node-cron");
 const { env } = require("../config/env");
 const { runJobDiscovery } = require("../services/jobPipelineService");
 const { runEmailDigest } = require("../services/emailDigestService");
-const { isScrapeRunning, setScrapeRunning } = require("../services/scrapeRuntime");
+const { isScrapeRunning, setLastScrapeSummary, setScrapeRunning } = require("../services/scrapeRuntime");
 
 async function executeJobRun(trigger) {
   if (isScrapeRunning()) {
@@ -18,14 +18,20 @@ async function executeJobRun(trigger) {
   try {
     console.log(`Starting job discovery via ${trigger}`);
     const result = await runJobDiscovery();
+    setLastScrapeSummary(result);
     console.log("Job discovery completed", result);
     return result;
   } catch (error) {
     console.error("Job discovery failed", error);
-    return {
+    const result = {
       failed: true,
-      message: error.message
+      message: error.message,
+      errors: [{ source: trigger, message: error.message }],
+      totalScraped: 0,
+      sourcesActive: 0
     };
+    setLastScrapeSummary(result);
+    return result;
   } finally {
     setScrapeRunning(false);
   }

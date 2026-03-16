@@ -6,7 +6,9 @@ const SKILLS = [
   "Python",
   "Kafka",
   "SQL",
-  "Elasticsearch"
+  "Elasticsearch",
+  "Docker",
+  "Kubernetes"
 ];
 
 const SEARCH_TERMS = [

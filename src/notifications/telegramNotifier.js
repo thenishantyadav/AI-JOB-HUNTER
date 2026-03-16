@@ -13,6 +13,9 @@ function buildMessage(job) {
     `Title: ${job.title}`,
     `Company: ${job.company}`,
     `Location: ${job.location}`,
+    `Experience: ${job.experience || "Not specified"}`,
+    `Salary: ${job.salary || "Not disclosed"}`,
+    `Score: ${job.score || 0} (${job.matchIndicator || "Low Match"})`,
     resumeLine,
     `Apply Here: ${job.link}`
   ].join("\n");
@@ -34,7 +37,11 @@ async function sendTelegramAlert(job) {
 }
 
 async function sendBulkTelegramAlerts(jobs) {
-  for (const job of jobs) {
+  const limitedJobs = jobs
+    .filter((job) => Number(job.score || 0) >= 40)
+    .slice(0, 5);
+
+  for (const job of limitedJobs) {
     await sendTelegramAlert(job);
   }
 }

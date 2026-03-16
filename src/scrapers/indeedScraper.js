@@ -1,5 +1,5 @@
 const { env } = require("../config/env");
-const { parseExperienceYears } = require("../services/jobMatcher");
+const { extractSalary, parseExperience, parseExperienceYears } = require("../services/jobParsingServiceV2");
 const {
   absoluteUrl,
   buildExternalId,
@@ -9,24 +9,30 @@ const {
   loadHtml
 } = require("./utils");
 
-function extractExperience(text) {
-  const cleaned = cleanText(text);
+function extractSalaryFromCard(card) {
+  const candidates = [];
 
-  if (!cleaned) {
-    return "Not specified";
+  card.find("[data-testid='attribute_snippet_testid'], .salary-snippet, .estimated-salary, .attribute_snippet")
+    .each((index, element) => {
+      candidates.push(cleanText(card.find(element).text()));
+    });
+
+  const directSalary = cleanText(
+    card.find("[aria-label*='salary' i], [data-testid='attribute_snippet_testid'][aria-label*='salary' i]").text()
+  );
+
+  if (directSalary) {
+    candidates.unshift(directSalary);
   }
 
-  const rangeMatch = cleaned.match(/(\d+\s*(?:-|to)\s*\d+\s+years?)/i);
-  if (rangeMatch) {
-    return rangeMatch[1];
+  for (const candidate of candidates) {
+    const salary = extractSalary(candidate);
+    if (salary !== "Not disclosed") {
+      return salary;
+    }
   }
 
-  const plusMatch = cleaned.match(/(\d+\+?\s+years?)/i);
-  if (plusMatch) {
-    return plusMatch[1];
-  }
-
-  return "Not specified";
+  return "Not disclosed";
 }
 
 async function scrapeSearchTerm(searchTerm) {
@@ -45,13 +51,11 @@ async function scrapeSearchTerm(searchTerm) {
     const company = cleanText(card.find("[data-testid='company-name']").text());
     const location = cleanText(card.find("[data-testid='text-location']").text());
     const postedTime = cleanText(card.find("[data-testid='myJobsStateDate'], .date").text());
-    const salary = cleanText(
-      card.find("[data-testid='attribute_snippet_testid'], .salary-snippet, .estimated-salary").first().text()
-    ) || "Not disclosed";
+    const salary = extractSalaryFromCard(card);
     const descriptionSnippet = cleanText(
       card.find("[data-testid='job-snippet'], .job-snippet, .underShelfFooter span").text()
     );
-    const experience = extractExperience(descriptionSnippet);
+    const experience = parseExperience(descriptionSnippet);
 
     if (!title || !company || !link) {
       return;

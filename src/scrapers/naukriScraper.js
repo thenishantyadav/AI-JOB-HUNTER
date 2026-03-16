@@ -1,4 +1,5 @@
 const { env } = require("../config/env");
+const { extractSalary, parseExperience, parseExperienceYears } = require("../services/jobParsingServiceV2");
 const {
   absoluteUrl,
   buildExternalId,
@@ -24,6 +25,9 @@ async function scrapeSearchTerm(searchTerm) {
     const company = cleanText(card.find("a.comp-name, a.styles_company-name__MvqAI").text());
     const location = cleanText(card.find(".locWdth, span.styles_locWdth__F8oNH").text());
     const postedTime = cleanText(card.find(".job-post-day, span.job-post-day").text());
+    const descriptionSnippet = cleanText(
+      card.find(".job-desc, .styles_job-desc-container__txpYf, .tags-gt").text() || card.text()
+    );
 
     if (!title || !company || !link) {
       return;
@@ -35,10 +39,14 @@ async function scrapeSearchTerm(searchTerm) {
       title,
       company,
       location,
+      experience: parseExperience(descriptionSnippet),
+      experienceYears: parseExperienceYears(descriptionSnippet),
+      salary: extractSalary(descriptionSnippet),
       link,
       postedTime,
       metadata: {
-        searchTerm
+        searchTerm,
+        descriptionSnippet
       }
     });
   });

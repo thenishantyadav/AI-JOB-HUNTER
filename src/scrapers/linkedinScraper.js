@@ -1,4 +1,5 @@
 const { env } = require("../config/env");
+const { extractSalary, parseExperience, parseExperienceYears } = require("../services/jobParsingServiceV2");
 const {
   buildExternalId,
   buildSearchTerms,
@@ -22,6 +23,7 @@ async function scrapeSearchTerm(searchTerm) {
     const company = cleanText(card.find("h4.base-search-card__subtitle").text());
     const location = cleanText(card.find(".job-search-card__location").text());
     const postedTime = cleanText(card.find("time").attr("datetime") || card.find("time").text());
+    const descriptionSnippet = cleanText(card.find(".job-search-card__snippet, .base-search-card__metadata").text() || card.text());
 
     if (!title || !company || !link) {
       return;
@@ -33,10 +35,14 @@ async function scrapeSearchTerm(searchTerm) {
       title,
       company,
       location,
+      experience: parseExperience(descriptionSnippet),
+      experienceYears: parseExperienceYears(descriptionSnippet),
+      salary: extractSalary(descriptionSnippet),
       link,
       postedTime,
       metadata: {
-        searchTerm
+        searchTerm,
+        descriptionSnippet
       }
     });
   });

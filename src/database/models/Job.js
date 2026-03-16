@@ -7,6 +7,12 @@ const jobSchema = new mongoose.Schema(
       required: true,
       index: true
     },
+    jobHash: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true
+    },
     externalId: {
       type: String,
       required: true
@@ -45,6 +51,14 @@ const jobSchema = new mongoose.Schema(
       type: String,
       default: "Unknown"
     },
+    postedAt: {
+      type: Date,
+      default: null
+    },
+    skills: {
+      type: [String],
+      default: []
+    },
     skillMatches: {
       type: [String],
       default: []
@@ -55,7 +69,7 @@ const jobSchema = new mongoose.Schema(
     },
     matchIndicator: {
       type: String,
-      default: "Low match"
+      default: "Low Match"
     },
     firstSeenAt: {
       type: Date,
@@ -68,6 +82,12 @@ const jobSchema = new mongoose.Schema(
     applied: {
       type: Boolean,
       default: false
+    },
+    status: {
+      type: String,
+      enum: ["Saved", "Applied", "Interview", "Rejected", "Offer"],
+      default: "Saved",
+      index: true
     },
     metadata: {
       type: mongoose.Schema.Types.Mixed,
@@ -89,5 +109,7 @@ const jobSchema = new mongoose.Schema(
 
 jobSchema.index({ source: 1, externalId: 1 }, { unique: true });
 jobSchema.index({ createdAt: -1 });
+jobSchema.index({ company: 1, createdAt: -1 });
+jobSchema.index({ source: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Job", jobSchema);
