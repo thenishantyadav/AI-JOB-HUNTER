@@ -214,6 +214,8 @@ npm run pm2:stop
 
 If you close VS Code, the PM2-managed process will continue running.
 
+If PM2 cannot write to your Windows user profile, this project is configured to keep PM2 data in the local project folder under `.pm2`.
+
 ## Deployment
 
 ### Option 1: VPS or VM
